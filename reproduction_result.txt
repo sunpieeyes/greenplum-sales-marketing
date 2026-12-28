@@ -1,0 +1,332 @@
+﻿CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+BEGIN
+INSERT 0 120
+INSERT 0 4
+INSERT 0 12
+INSERT 0 3200
+INSERT 0 800
+COMMIT
+ table_name  | total 
+-------------+-------
+ customers   |   120
+ channels    |     4
+ campaigns   |    12
+ orders      |   800
+ order_items |  3200
+(5 rows)
+
+ order_status | count 
+--------------+-------
+ cancelled    |    72
+ returned     |    73
+ completed    |   655
+(3 rows)
+
+BEGIN
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+COMMIT
+BEGIN
+INSERT 0 120
+INSERT 0 4
+INSERT 0 12
+INSERT 0 800
+INSERT 0 3200
+COMMIT
+    table_name    | total 
+------------------+-------
+ dim_customers    |   120
+ dim_channels     |     4
+ dim_campaigns    |    12
+ fact_orders      |   800
+ fact_order_items |  3200
+(5 rows)
+
+CREATE TABLE
+INSERT 0 303
+ mart_rows | total_orders | total_new_customers | total_revenue 
+-----------+--------------+---------------------+---------------
+       303 |          655 |                 120 |    5428963.34
+(1 row)
+
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+ gp_segment_id | rows_count 
+---------------+------------
+             0 |        403
+             1 |        397
+(2 rows)
+
+ gp_segment_id | rows_count 
+---------------+------------
+             0 |       1612
+             1 |       1588
+(2 rows)
+
+ gp_segment_id | rows_count 
+---------------+------------
+             0 |        197
+             1 |        106
+(2 rows)
+
+     partition_name      
+-------------------------
+ dds.fact_orders_1_prt_1
+ dds.fact_orders_1_prt_2
+ dds.fact_orders_1_prt_3
+(3 rows)
+
+                                                                       QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..431.06 rows=12 width=12) (actual time=1.773..1.802 rows=4 loops=1)
+   ->  Finalize HashAggregate  (cost=0.00..431.06 rows=6 width=12) (actual time=1.395..1.399 rows=3 loops=1)
+         Group Key: campaign_id
+         Extra Text: (seg0)   hash table(s): 1; chain length 2.0 avg, 2 max; using 3 of 8 buckets; total 0 expansions.
+ 
+         ->  Redistribute Motion 2:2  (slice2; segments: 2)  (cost=0.00..431.06 rows=6 width=12) (actual time=1.323..1.385 rows=6 loops=1)
+               Hash Key: campaign_id
+               ->  Streaming Partial HashAggregate  (cost=0.00..431.06 rows=6 width=12) (actual time=0.107..0.112 rows=4 loops=1)
+                     Group Key: campaign_id
+                     Extra Text: (seg0)   hash table(s): 1; chain length 1.0 avg, 1 max; using 4 of 8 buckets; total 0 expansions.
+ 
+                     ->  Seq Scan on orders  (cost=0.00..431.05 rows=135 width=11) (actual time=0.044..0.075 rows=117 loops=1)
+                           Filter: ((order_dt >= '2025-02-01'::date) AND (order_dt < '2025-03-01'::date) AND ((order_status)::text = 'completed'::text))
+                           Rows Removed by Filter: 286
+ Optimizer: GPORCA
+ Planning Time: 4.832 ms
+   (slice0)    Executor memory: 46K bytes.
+ * (slice1)    Executor memory: 47K bytes avg x 2 workers, 47K bytes max (seg0).  Work_mem: 24K bytes max, 24K bytes wanted.
+ * (slice2)    Executor memory: 49K bytes avg x 2 workers, 49K bytes max (seg0).  Work_mem: 24K bytes max, 24K bytes wanted.
+ Memory used:  128000kB
+ Memory wanted:  348kB
+ Execution Time: 2.189 ms
+(22 rows)
+
+                                                                           QUERY PLAN                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..6.11 rows=12 width=12) (actual time=1.904..1.906 rows=4 loops=1)
+   ->  Finalize HashAggregate  (cost=0.00..6.11 rows=6 width=12) (actual time=1.710..1.715 rows=3 loops=1)
+         Group Key: campaign_id
+         Extra Text: (seg0)   hash table(s): 1; chain length 2.0 avg, 2 max; using 3 of 8 buckets; total 0 expansions.
+ 
+         ->  Redistribute Motion 2:2  (slice2; segments: 2)  (cost=0.00..6.11 rows=6 width=12) (actual time=1.440..1.697 rows=6 loops=1)
+               Hash Key: campaign_id
+               ->  Streaming Partial HashAggregate  (cost=0.00..6.11 rows=6 width=12) (actual time=0.214..0.219 rows=4 loops=1)
+                     Group Key: campaign_id
+                     Extra Text: (seg0)   hash table(s): 1; chain length 1.0 avg, 1 max; using 4 of 8 buckets; total 0 expansions.
+ 
+                     ->  Dynamic Index Scan on fact_orders_pkey on fact_orders  (cost=0.00..6.10 rows=110 width=11) (actual time=0.167..0.193 rows=117 loops=1)
+                           Index Cond: ((order_dt >= '2025-02-01'::date) AND (order_dt < '2025-03-01'::date))
+                           Filter: ((order_dt >= '2025-02-01'::date) AND (order_dt < '2025-03-01'::date) AND ((order_status)::text = 'completed'::text))
+                           Number of partitions to scan: 1 (out of 3)
+                           Partitions scanned:  Avg 1.0 x 2 workers.  Max 1 parts (seg0).
+ Optimizer: GPORCA
+ Planning Time: 7.944 ms
+   (slice0)    Executor memory: 47K bytes.
+ * (slice1)    Executor memory: 19K bytes avg x 2 workers, 20K bytes max (seg0).  Work_mem: 24K bytes max, 24K bytes wanted.
+ * (slice2)    Executor memory: 59K bytes avg x 2 workers, 59K bytes max (seg0).  Work_mem: 24K bytes max, 24K bytes wanted.
+ Memory used:  128000kB
+ Memory wanted:  348kB
+ Execution Time: 2.322 ms
+(24 rows)
+
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=0.00..862.55 rows=1 width=8) (actual time=4.519..4.521 rows=1 loops=1)
+   ->  Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..862.55 rows=1 width=8) (actual time=4.403..4.507 rows=2 loops=1)
+         ->  Partial Aggregate  (cost=0.00..862.55 rows=1 width=8) (actual time=3.936..3.938 rows=1 loops=1)
+               ->  Hash Join  (cost=0.00..862.55 rows=1165 width=10) (actual time=2.832..3.757 rows=1352 loops=1)
+                     Hash Cond: (fact_order_items.order_id = fact_orders.order_id)
+                     Extra Text: (seg0)   Hash chain length 1.0 avg, 1 max, using 338 of 524288 buckets.
+                     ->  Seq Scan on fact_order_items  (cost=0.00..431.08 rows=1600 width=14) (actual time=0.011..0.123 rows=1612 loops=1)
+                     ->  Hash  (cost=431.04..431.04 rows=328 width=13) (actual time=0.181..0.182 rows=338 loops=1)
+                           Buckets: 524288  Batches: 1  Memory Usage: 4112kB
+                           ->  Dynamic Seq Scan on fact_orders  (cost=0.00..431.04 rows=328 width=13) (actual time=0.054..0.114 rows=338 loops=1)
+                                 Number of partitions to scan: 3 (out of 3)
+                                 Filter: ((order_status)::text = 'completed'::text)
+                                 Partitions scanned:  Avg 3.0 x 2 workers.  Max 3 parts (seg0).
+ Optimizer: GPORCA
+ Planning Time: 13.159 ms
+   (slice0)    Executor memory: 48K bytes.
+   (slice1)    Executor memory: 4169K bytes avg x 2 workers, 4169K bytes max (seg0).  Work_mem: 4112K bytes max.
+ Memory used:  128000kB
+ Execution Time: 4.962 ms
+(19 rows)
+
+                                                                 QUERY PLAN                                                                 
+--------------------------------------------------------------------------------------------------------------------------------------------
+ Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..431.09 rows=12 width=20) (actual time=1.807..2.080 rows=12 loops=1)
+   ->  Finalize HashAggregate  (cost=0.00..431.08 rows=6 width=20) (actual time=1.597..1.602 rows=8 loops=1)
+         Group Key: campaign_id
+         Extra Text: (seg0)   hash table(s): 1; chain length 2.5 avg, 3 max; using 8 of 16 buckets; total 1 expansions.
+ 
+         ->  Redistribute Motion 2:2  (slice2; segments: 2)  (cost=0.00..431.08 rows=6 width=20) (actual time=1.578..1.580 rows=16 loops=1)
+               Hash Key: campaign_id
+               ->  Streaming Partial HashAggregate  (cost=0.00..431.08 rows=6 width=20) (actual time=0.172..0.179 rows=12 loops=1)
+                     Group Key: campaign_id
+                     Extra Text: (seg0)   hash table(s): 1; chain length 1.7 avg, 2 max; using 12 of 16 buckets; total 1 expansions.
+ 
+                     ->  Dynamic Seq Scan on fact_orders  (cost=0.00..431.04 rows=328 width=20) (actual time=0.029..0.124 rows=338 loops=1)
+                           Number of partitions to scan: 3 (out of 3)
+                           Filter: ((order_status)::text = 'completed'::text)
+                           Partitions scanned:  Avg 3.0 x 2 workers.  Max 3 parts (seg0).
+ Optimizer: GPORCA
+ Planning Time: 3.950 ms
+   (slice0)    Executor memory: 50K bytes.
+ * (slice1)    Executor memory: 23K bytes avg x 2 workers, 24K bytes max (seg0).  Work_mem: 24K bytes max, 24K bytes wanted.
+ * (slice2)    Executor memory: 66K bytes avg x 2 workers, 66K bytes max (seg0).  Work_mem: 24K bytes max, 24K bytes wanted.
+ Memory used:  128000kB
+ Memory wanted:  348kB
+ Execution Time: 2.404 ms
+(23 rows)
+
+                                     QUERY PLAN                                      
+-------------------------------------------------------------------------------------
+ Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..431.04 rows=12 width=20)
+   ->  HashAggregate  (cost=0.00..431.03 rows=6 width=20)
+         Group Key: campaign_id
+         ->  Seq Scan on dm_sales_performance  (cost=0.00..431.01 rows=152 width=20)
+ Optimizer: GPORCA
+(5 rows)
+
+                                                           QUERY PLAN                                                            
+---------------------------------------------------------------------------------------------------------------------------------
+ Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..431.04 rows=12 width=20) (actual time=0.303..0.393 rows=12 loops=1)
+   ->  HashAggregate  (cost=0.00..431.03 rows=6 width=20) (actual time=0.079..0.083 rows=8 loops=1)
+         Group Key: campaign_id
+         Extra Text: (seg0)   hash table(s): 1; chain length 2.5 avg, 3 max; using 8 of 16 buckets; total 1 expansions.
+ 
+         ->  Seq Scan on dm_sales_performance  (cost=0.00..431.01 rows=152 width=20) (actual time=0.028..0.043 rows=197 loops=1)
+ Optimizer: GPORCA
+ Planning Time: 2.227 ms
+   (slice0)    Executor memory: 29K bytes.
+ * (slice1)    Executor memory: 48K bytes avg x 2 workers, 48K bytes max (seg0).  Work_mem: 24K bytes max, 24K bytes wanted.
+ Memory used:  128000kB
+ Memory wanted:  224kB
+ Execution Time: 0.666 ms
+(13 rows)
+
+ schemaname |      tablename       |         indexname         
+------------+----------------------+---------------------------
+ cdm        | dm_sales_performance | dm_sales_performance_pkey
+ dds        | dim_campaigns        | dim_campaigns_pkey
+ dds        | dim_channels         | dim_channels_pkey
+ dds        | dim_customers        | dim_customers_pkey
+ dds        | fact_order_items     | fact_order_items_pkey
+ dds        | fact_orders          | fact_orders_pkey
+ dds        | fact_orders_1_prt_1  | fact_orders_1_prt_1_pkey
+ dds        | fact_orders_1_prt_2  | fact_orders_1_prt_2_pkey
+ dds        | fact_orders_1_prt_3  | fact_orders_1_prt_3_pkey
+(9 rows)
+
+ campaign_id | campaign_name |  revenue  |  spend   |   roi   
+-------------+---------------+-----------+----------+---------
+          11 | Campaign 11   | 449279.84 | 10800.00 | 4060.00
+           3 | Campaign 3    | 456757.60 | 11000.00 | 4052.34
+           7 | Campaign 7    | 451832.27 | 11000.00 | 4007.57
+           4 | Campaign 4    | 471295.36 | 22000.00 | 2042.25
+           8 | Campaign 8    | 436748.33 | 22000.00 | 1885.22
+(5 rows)
+
+ campaign_id | campaign_name | campaign_budget |  spend   | budget_balance | budget_used_pct 
+-------------+---------------+-----------------+----------+----------------+-----------------
+           1 | Campaign 1    |        20314.00 | 32400.00 |      -12086.00 |          159.50
+           2 | Campaign 2    |        36016.00 | 27500.00 |        8516.00 |           76.35
+           3 | Campaign 3    |        44385.00 | 11000.00 |       33385.00 |           24.78
+           4 | Campaign 4    |        34101.00 | 22000.00 |       12101.00 |           64.51
+           5 | Campaign 5    |        20929.00 | 33000.00 |      -12071.00 |          157.68
+           6 | Campaign 6    |        44144.00 | 27500.00 |       16644.00 |           62.30
+           7 | Campaign 7    |        37218.00 | 11000.00 |       26218.00 |           29.56
+           8 | Campaign 8    |        38773.00 | 22000.00 |       16773.00 |           56.74
+           9 | Campaign 9    |        25120.00 | 32400.00 |       -7280.00 |          128.98
+          10 | Campaign 10   |        37953.00 | 27000.00 |       10953.00 |           71.14
+          11 | Campaign 11   |        40584.00 | 10800.00 |       29784.00 |           26.61
+          12 | Campaign 12   |        39265.00 | 21600.00 |       17665.00 |           55.01
+(12 rows)
+
+ campaign_id | campaign_name | new_customers | orders_count 
+-------------+---------------+---------------+--------------
+           3 | Campaign 3    |            24 |           55
+           4 | Campaign 4    |            24 |           55
+           2 | Campaign 2    |            24 |           55
+           1 | Campaign 1    |            24 |           54
+           5 | Campaign 5    |            24 |           55
+          11 | Campaign 11   |             0 |           54
+          12 | Campaign 12   |             0 |           54
+           8 | Campaign 8    |             0 |           55
+           7 | Campaign 7    |             0 |           55
+          10 | Campaign 10   |             0 |           54
+           6 | Campaign 6    |             0 |           55
+           9 | Campaign 9    |             0 |           54
+(12 rows)
+
+ channel_id | channel_name | orders_count | new_customers |  revenue   |  spend   | avg_order_amount |   roi   
+------------+--------------+--------------+---------------+------------+----------+------------------+---------
+          2 | Social Media |          164 |            24 | 1431169.78 | 82000.00 |          8726.65 | 1645.33
+          3 | Email        |          164 |            24 | 1357869.71 | 32800.00 |          8279.69 | 4039.85
+          4 | Partners     |          164 |            24 | 1336691.88 | 65600.00 |          8150.56 | 1937.64
+          1 | Search       |          163 |            48 | 1303231.97 | 97800.00 |          7995.29 | 1232.55
+(4 rows)
+
+ layer | orders_count |  revenue   
+-------+--------------+------------
+ DDS   |          655 | 5428963.34
+ CDM   |          655 | 5428963.34
+(2 rows)
+
+       check_name       | errors 
+------------------------+--------
+ missing_customers      |      0
+ missing_campaigns      |      0
+ missing_channels       |      0
+ items_without_order    |      0
+ incorrect_order_amount |      0
+(5 rows)
+
+ incorrect_mart_rows 
+---------------------
+                   0
+(1 row)
+
+ invalid_metrics 
+-----------------
+               0
+(1 row)
+
+ expected_new_customers 
+------------------------
+                    120
+(1 row)
+
+ actual_new_customers 
+----------------------
+                  120
+(1 row)
+
+ report_dt  | campaign_id | campaign_name | channel_id | channel_name | orders_count | customers_count | order_amount | avg_order_amount | new_customers | campaign_budget |  spend  | revenue  |   roi   
+------------+-------------+---------------+------------+--------------+--------------+-----------------+--------------+------------------+---------------+-----------------+---------+----------+---------
+ 2025-01-01 |           4 | Campaign 4    |          4 | Partners     |            2 |               2 |     12626.75 |          6313.38 |             2 |        34101.00 |  800.00 | 12626.75 | 1478.34
+ 2025-01-02 |           2 | Campaign 2    |          2 | Social Media |            1 |               1 |      9305.79 |          9305.79 |             1 |        36016.00 |  500.00 |  9305.79 | 1761.16
+ 2025-01-02 |           4 | Campaign 4    |          4 | Partners     |            2 |               2 |     18201.27 |          9100.64 |             2 |        34101.00 |  800.00 | 18201.27 | 2175.16
+ 2025-01-03 |           1 | Campaign 1    |          1 | Search       |            2 |               2 |     19031.32 |          9515.66 |             2 |        20314.00 | 1200.00 | 19031.32 | 1485.94
+ 2025-01-03 |           2 | Campaign 2    |          2 | Social Media |            3 |               3 |     15039.86 |          5013.29 |             3 |        36016.00 | 1500.00 | 15039.86 |  902.66
+ 2025-01-03 |           3 | Campaign 3    |          3 | Email        |            3 |               3 |     24068.76 |          8022.92 |             3 |        44385.00 |  600.00 | 24068.76 | 3911.46
+ 2025-01-03 |           4 | Campaign 4    |          4 | Partners     |            1 |               1 |     11170.15 |         11170.15 |             1 |        34101.00 |  400.00 | 11170.15 | 2692.54
+ 2025-01-04 |           1 | Campaign 1    |          1 | Search       |            1 |               1 |      9934.24 |          9934.24 |             1 |        20314.00 |  600.00 |  9934.24 | 1555.71
+ 2025-01-04 |           2 | Campaign 2    |          2 | Social Media |            3 |               3 |     25151.63 |          8383.88 |             3 |        36016.00 | 1500.00 | 25151.63 | 1576.78
+ 2025-01-04 |           3 | Campaign 3    |          3 | Email        |            1 |               1 |      8404.12 |          8404.12 |             1 |        44385.00 |  200.00 |  8404.12 | 4102.06
+(10 rows)
+
+

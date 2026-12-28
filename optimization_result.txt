@@ -1,0 +1,176 @@
+﻿ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+ gp_segment_id | rows_count 
+---------------+------------
+             0 |        403
+             1 |        397
+(2 rows)
+
+ gp_segment_id | rows_count 
+---------------+------------
+             0 |       1612
+             1 |       1588
+(2 rows)
+
+ gp_segment_id | rows_count 
+---------------+------------
+             0 |        197
+             1 |        103
+(2 rows)
+
+     partition_name      
+-------------------------
+ dds.fact_orders_1_prt_1
+ dds.fact_orders_1_prt_2
+ dds.fact_orders_1_prt_3
+(3 rows)
+
+                                                                       QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..431.06 rows=12 width=12) (actual time=1.726..1.775 rows=4 loops=1)
+   ->  Finalize HashAggregate  (cost=0.00..431.06 rows=6 width=12) (actual time=1.500..1.504 rows=3 loops=1)
+         Group Key: campaign_id
+         Extra Text: (seg0)   hash table(s): 1; chain length 2.0 avg, 2 max; using 3 of 8 buckets; total 0 expansions.
+ 
+         ->  Redistribute Motion 2:2  (slice2; segments: 2)  (cost=0.00..431.06 rows=6 width=12) (actual time=1.489..1.490 rows=6 loops=1)
+               Hash Key: campaign_id
+               ->  Streaming Partial HashAggregate  (cost=0.00..431.06 rows=6 width=12) (actual time=0.070..0.074 rows=4 loops=1)
+                     Group Key: campaign_id
+                     Extra Text: (seg0)   hash table(s): 1; chain length 1.0 avg, 1 max; using 4 of 8 buckets; total 0 expansions.
+ 
+                     ->  Seq Scan on orders  (cost=0.00..431.05 rows=134 width=11) (actual time=0.019..0.045 rows=117 loops=1)
+                           Filter: ((order_dt >= '2025-02-01'::date) AND (order_dt < '2025-03-01'::date) AND ((order_status)::text = 'completed'::text))
+                           Rows Removed by Filter: 286
+ Optimizer: GPORCA
+ Planning Time: 5.407 ms
+   (slice0)    Executor memory: 51K bytes.
+ * (slice1)    Executor memory: 47K bytes avg x 2 workers, 47K bytes max (seg0).  Work_mem: 24K bytes max, 24K bytes wanted.
+ * (slice2)    Executor memory: 49K bytes avg x 2 workers, 49K bytes max (seg0).  Work_mem: 24K bytes max, 24K bytes wanted.
+ Memory used:  128000kB
+ Memory wanted:  348kB
+ Execution Time: 2.114 ms
+(22 rows)
+
+                                                                           QUERY PLAN                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..6.11 rows=12 width=12) (actual time=1.821..1.922 rows=4 loops=1)
+   ->  Finalize HashAggregate  (cost=0.00..6.11 rows=6 width=12) (actual time=1.719..1.723 rows=3 loops=1)
+         Group Key: campaign_id
+         Extra Text: (seg0)   hash table(s): 1; chain length 2.0 avg, 2 max; using 3 of 8 buckets; total 0 expansions.
+ 
+         ->  Redistribute Motion 2:2  (slice2; segments: 2)  (cost=0.00..6.11 rows=6 width=12) (actual time=1.618..1.704 rows=6 loops=1)
+               Hash Key: campaign_id
+               ->  Streaming Partial HashAggregate  (cost=0.00..6.11 rows=6 width=12) (actual time=0.318..0.323 rows=4 loops=1)
+                     Group Key: campaign_id
+                     Extra Text: (seg0)   hash table(s): 1; chain length 1.0 avg, 1 max; using 4 of 8 buckets; total 0 expansions.
+ 
+                     ->  Dynamic Index Scan on fact_orders_pkey on fact_orders  (cost=0.00..6.10 rows=110 width=11) (actual time=0.258..0.293 rows=117 loops=1)
+                           Index Cond: ((order_dt >= '2025-02-01'::date) AND (order_dt < '2025-03-01'::date))
+                           Filter: ((order_dt >= '2025-02-01'::date) AND (order_dt < '2025-03-01'::date) AND ((order_status)::text = 'completed'::text))
+                           Number of partitions to scan: 1 (out of 3)
+                           Partitions scanned:  Avg 1.0 x 2 workers.  Max 1 parts (seg0).
+ Optimizer: GPORCA
+ Planning Time: 5.264 ms
+   (slice0)    Executor memory: 47K bytes.
+ * (slice1)    Executor memory: 19K bytes avg x 2 workers, 20K bytes max (seg0).  Work_mem: 24K bytes max, 24K bytes wanted.
+ * (slice2)    Executor memory: 59K bytes avg x 2 workers, 59K bytes max (seg0).  Work_mem: 24K bytes max, 24K bytes wanted.
+ Memory used:  128000kB
+ Memory wanted:  348kB
+ Execution Time: 3.631 ms
+(24 rows)
+
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=0.00..862.55 rows=1 width=8) (actual time=6.446..6.448 rows=1 loops=1)
+   ->  Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..862.55 rows=1 width=8) (actual time=4.742..6.433 rows=2 loops=1)
+         ->  Partial Aggregate  (cost=0.00..862.55 rows=1 width=8) (actual time=4.408..4.410 rows=1 loops=1)
+               ->  Hash Join  (cost=0.00..862.55 rows=1165 width=10) (actual time=3.213..4.226 rows=1352 loops=1)
+                     Hash Cond: (fact_order_items.order_id = fact_orders.order_id)
+                     Extra Text: (seg0)   Hash chain length 1.0 avg, 1 max, using 338 of 524288 buckets.
+                     ->  Seq Scan on fact_order_items  (cost=0.00..431.08 rows=1600 width=14) (actual time=0.006..0.149 rows=1612 loops=1)
+                     ->  Hash  (cost=431.04..431.04 rows=328 width=13) (actual time=0.165..0.166 rows=338 loops=1)
+                           Buckets: 524288  Batches: 1  Memory Usage: 4112kB
+                           ->  Dynamic Seq Scan on fact_orders  (cost=0.00..431.04 rows=328 width=13) (actual time=0.043..0.093 rows=338 loops=1)
+                                 Number of partitions to scan: 3 (out of 3)
+                                 Filter: ((order_status)::text = 'completed'::text)
+                                 Partitions scanned:  Avg 3.0 x 2 workers.  Max 3 parts (seg0).
+ Optimizer: GPORCA
+ Planning Time: 15.434 ms
+   (slice0)    Executor memory: 48K bytes.
+   (slice1)    Executor memory: 4169K bytes avg x 2 workers, 4169K bytes max (seg0).  Work_mem: 4112K bytes max.
+ Memory used:  128000kB
+ Execution Time: 6.903 ms
+(19 rows)
+
+                                                                 QUERY PLAN                                                                 
+--------------------------------------------------------------------------------------------------------------------------------------------
+ Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..431.09 rows=12 width=20) (actual time=1.876..1.878 rows=12 loops=1)
+   ->  Finalize HashAggregate  (cost=0.00..431.08 rows=6 width=20) (actual time=1.609..1.616 rows=8 loops=1)
+         Group Key: campaign_id
+         Extra Text: (seg0)   hash table(s): 1; chain length 2.5 avg, 3 max; using 8 of 16 buckets; total 1 expansions.
+ 
+         ->  Redistribute Motion 2:2  (slice2; segments: 2)  (cost=0.00..431.08 rows=6 width=20) (actual time=1.586..1.588 rows=16 loops=1)
+               Hash Key: campaign_id
+               ->  Streaming Partial HashAggregate  (cost=0.00..431.08 rows=6 width=20) (actual time=0.196..0.203 rows=12 loops=1)
+                     Group Key: campaign_id
+                     Extra Text: (seg0)   hash table(s): 1; chain length 1.7 avg, 2 max; using 12 of 16 buckets; total 1 expansions.
+ 
+                     ->  Dynamic Seq Scan on fact_orders  (cost=0.00..431.04 rows=328 width=20) (actual time=0.034..0.142 rows=338 loops=1)
+                           Number of partitions to scan: 3 (out of 3)
+                           Filter: ((order_status)::text = 'completed'::text)
+                           Partitions scanned:  Avg 3.0 x 2 workers.  Max 3 parts (seg0).
+ Optimizer: GPORCA
+ Planning Time: 5.817 ms
+   (slice0)    Executor memory: 50K bytes.
+ * (slice1)    Executor memory: 23K bytes avg x 2 workers, 24K bytes max (seg0).  Work_mem: 24K bytes max, 24K bytes wanted.
+ * (slice2)    Executor memory: 66K bytes avg x 2 workers, 66K bytes max (seg0).  Work_mem: 24K bytes max, 24K bytes wanted.
+ Memory used:  128000kB
+ Memory wanted:  348kB
+ Execution Time: 2.495 ms
+(23 rows)
+
+                                     QUERY PLAN                                      
+-------------------------------------------------------------------------------------
+ Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..431.04 rows=12 width=20)
+   ->  HashAggregate  (cost=0.00..431.03 rows=6 width=20)
+         Group Key: campaign_id
+         ->  Seq Scan on dm_sales_performance  (cost=0.00..431.01 rows=150 width=20)
+ Optimizer: GPORCA
+(5 rows)
+
+                                                           QUERY PLAN                                                            
+---------------------------------------------------------------------------------------------------------------------------------
+ Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..431.04 rows=12 width=20) (actual time=0.305..0.394 rows=12 loops=1)
+   ->  HashAggregate  (cost=0.00..431.03 rows=6 width=20) (actual time=0.070..0.074 rows=8 loops=1)
+         Group Key: campaign_id
+         Extra Text: (seg0)   hash table(s): 1; chain length 2.5 avg, 3 max; using 8 of 16 buckets; total 1 expansions.
+ 
+         ->  Seq Scan on dm_sales_performance  (cost=0.00..431.01 rows=150 width=20) (actual time=0.015..0.029 rows=197 loops=1)
+ Optimizer: GPORCA
+ Planning Time: 2.586 ms
+   (slice0)    Executor memory: 29K bytes.
+ * (slice1)    Executor memory: 48K bytes avg x 2 workers, 48K bytes max (seg0).  Work_mem: 24K bytes max, 24K bytes wanted.
+ Memory used:  128000kB
+ Memory wanted:  224kB
+ Execution Time: 0.654 ms
+(13 rows)
+
+ schemaname |      tablename       |         indexname         
+------------+----------------------+---------------------------
+ cdm        | dm_sales_performance | dm_sales_performance_pkey
+ dds        | dim_campaigns        | dim_campaigns_pkey
+ dds        | dim_channels         | dim_channels_pkey
+ dds        | dim_customers        | dim_customers_pkey
+ dds        | fact_order_items     | fact_order_items_pkey
+ dds        | fact_orders          | fact_orders_pkey
+ dds        | fact_orders_1_prt_1  | fact_orders_1_prt_1_pkey
+ dds        | fact_orders_1_prt_2  | fact_orders_1_prt_2_pkey
+ dds        | fact_orders_1_prt_3  | fact_orders_1_prt_3_pkey
+(9 rows)
+
+
